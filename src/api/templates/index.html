@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Production-ready real-time sign language recognition system using state-of-the-art YOLOv8 models. Support for gesture classification and hand detection.">
+    <title>SignSpeak AI - Production Sign Language Recognition</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #08090c;
+            --surface-color: rgba(17, 19, 26, 0.65);
+            --surface-border: rgba(255, 255, 255, 0.08);
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.3);
+            --secondary: #06b6d4;
+            --secondary-glow: rgba(6, 182, 212, 0.3);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(139, 92, 246, 0.12) 0px, transparent 40%),
+                radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.1) 0px, transparent 40%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        header {
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--surface-border);
+            backdrop-filter: blur(16px);
+            background-color: rgba(8, 9, 12, 0.8);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 22px;
+            color: #fff;
+            box-shadow: 0 8px 24px rgba(139, 92, 246, 0.35);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transform: rotate(45deg);
+            animation: shine 4s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translate(-50%, -50%) rotate(45deg); }
+            100% { transform: translate(150%, 150%) rotate(45deg); }
+        }
+
+        .logo-title {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-pill {
+            padding: 8px 16px;
+            border-radius: 24px;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--surface-border);
+            transition: all 0.3s ease;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--text-muted);
+            position: relative;
+        }
+
+        .status-dot.active {
+            background-color: var(--success);
+            box-shadow: 0 0 10px var(--success);
+        }
+
+        .status-dot.active::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid var(--success);
+            animation: pulse 1.8s infinite;
+            opacity: 0.8;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+
+        main {
+            flex: 1;
+            padding: 40px;
+            max-width: 1440px;
+            margin: 0 auto;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1.25fr 0.75fr;
+            gap: 40px;
+        }
+
+        @media (max-width: 1100px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--surface-color);
+            border: 1px solid var(--surface-border);
+            border-radius: 28px;
+            padding: 32px;
+            backdrop-filter: blur(24px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+        }
+
+        .card:hover {
+            border-color: rgba(139, 92, 246, 0.25);
+        }
+
+        .feed-container {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .feed-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .tab-buttons {
+            display: flex;
+            background-color: rgba(255, 255, 255, 0.04);
+            padding: 6px;
+            border-radius: 16px;
+            border: 1px solid var(--surface-border);
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .tab-btn.active {
+            background-color: rgba(139, 92, 246, 0.15);
+            color: white;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4/3;
+            background-color: #030406;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.9);
+            border: 1px solid var(--surface-border);
+        }
+
+        .feed-placeholder {
+            position: absolute;
+            color: var(--text-muted);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            z-index: 2;
+        }
+
+        .feed-placeholder svg {
+            width: 64px;
+            height: 64px;
+            opacity: 0.7;
+            color: var(--primary);
+            filter: drop-shadow(0 0 15px var(--primary-glow));
+        }
+
+        video, canvas {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 20px;
+        }
+
+        canvas {
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .feed-controls {
+            display: flex;
+            gap: 16px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary), #6d28d9);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            padding: 16px 32px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 8px 30px var(--primary-glow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px var(--primary-glow);
+        }
+
+        .btn:hover::after {
+            opacity: 1;
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--surface-border);
+            color: var(--text-main);
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #be123c);
+            box-shadow: 0 8px 30px rgba(239, 68, 68, 0.25);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 12px 35px rgba(239, 68, 68, 0.35);
+        }
+
+        .console-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            letter-spacing: -0.3px;
+        }
+
+        .section-title svg {
+            width: 22px;
+            height: 22px;
+            color: var(--secondary);
+        }
+
+        /* Sleek Transcriber UX */
+        .transcript-box {
+            background-color: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--surface-border);
+            border-radius: 20px;
+            padding: 24px;
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+            position: relative;
+        }
+
+        .transcript-text {
+            font-family: var(--font-family);
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            min-height: 38px;
+            word-wrap: break-word;
+            color: var(--secondary);
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.15);
+        }
+
+        .transcript-text:empty::before {
+            content: "Start signing. Output text will assemble here...";
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 16px;
+            text-shadow: none;
+        }
+
+        .transcript-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            padding-top: 16px;
+        }
+
+        .streak-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .streak-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .streak-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        .streak-dot.active {
+            background: var(--primary);
+            box-shadow: 0 0 6px var(--primary);
+        }
+
+        .action-icon-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-icon-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--surface-border);
+            color: var(--text-main);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .action-icon-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--secondary);
+            border-color: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        .action-icon-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Metrics */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid var(--surface-border);
+            border-radius: 20px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            position: relative;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            font-weight: 700;
+        }
+
+        .metric-value {
+            font-size: 22px;
+            font-weight: 800;
+            font-family: 'Space Mono', monospace;
+            color: white;
+        }
+
+        .metric-value.live {
+            color: var(--secondary);
+            text-shadow: 0 0 10px var(--secondary-glow);
+        }
+
+        /* Dynamic predictions list */
+        .prediction-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 220px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        .prediction-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--surface-border);
+            border-radius: 14px;
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: border-color 0.2s ease;
+        }
+
+        .pred-label {
+            font-size: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pred-bar-container {
+            width: 140px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .pred-bar {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .pred-conf {
+            font-family: 'Space Mono', monospace;
+            font-weight: 700;
+            font-size: 14px;
+            text-align: right;
+            width: 50px;
+        }
+
+        /* File dropzone */
+        .file-upload-zone {
+            width: 100%;
+            aspect-ratio: 4/3;
+            border: 2px dashed rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .file-upload-zone:hover {
+            border-color: var(--primary);
+            background: rgba(139, 92, 246, 0.02);
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.05);
+        }
+
+        .file-upload-zone svg {
+            width: 64px;
+            height: 64px;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .file-upload-zone:hover svg {
+            color: var(--primary);
+            transform: translateY(-4px);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        /* Toast feedback */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(17, 19, 26, 0.95);
+            border: 1px solid var(--primary);
+            border-radius: 16px;
+            padding: 14px 28px;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(139, 92, 246, 0.2);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        footer {
+            padding: 30px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-muted);
+            border-top: 1px solid var(--surface-border);
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-section">
+            <div class="logo-icon">✨</div>
+            <h1 class="logo-title">SignSpeak AI</h1>
+        </div>
+        <div class="system-status">
+            <div class="status-pill">
+                <span class="status-dot active" id="status-dot"></span>
+                <span id="status-text">Connecting...</span>
+            </div>
+            <div class="status-pill" id="model-pill">
+                <span>Active Model: </span><span style="color: var(--primary); font-weight: 700;" id="model-name-text">Loading...</span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Left Column: Video Capture/Upload -->
+        <section class="card feed-container">
+            <div class="feed-header">
+                <h2 class="section-title">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Input Source Feed
+                </h2>
+                <div class="tab-buttons">
+                    <button class="tab-btn active" id="tab-webcam" onclick="switchTab('webcam')">Live Webcam</button>
+                    <button class="tab-btn" id="tab-upload" onclick="switchTab('upload')">File Ingestion</button>
+                </div>
+            </div>
+
+            <!-- Webcam Viewer -->
+            <div class="video-wrapper" id="webcam-container">
+                <div class="feed-placeholder" id="webcam-placeholder">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    <p style="font-weight: 600; margin-top: 10px;">Camera Stream Disabled</p>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Click the button below to enable camera access</p>
+                </div>
+                <video id="webcam-feed" autoplay playsinline class="hidden"></video>
+                <canvas id="webcam-overlay"></canvas>
+            </div>
+
+            <!-- Upload Viewer -->
+            <div class="video-wrapper hidden" id="upload-container">
+                <div class="file-upload-zone" onclick="document.getElementById('file-input').click()">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                    <p style="font-weight: 600;">Drag & drop image/video or browse</p>
+                    <p style="font-size: 13px; color: var(--text-muted);">Supports JPG, PNG, MP4</p>
+                </div>
+                <input type="file" id="file-input" accept="image/*,video/*" onchange="handleFileSelect(this)">
+                <img id="upload-preview" class="hidden" style="width:100%; height:100%; object-fit:contain; border-radius:20px;">
+                <video id="upload-video-preview" controls class="hidden" style="width:100%; height:100%; object-fit:contain; border-radius:20px;"></video>
+            </div>
+
+            <div class="feed-controls">
+                <button class="btn" id="ctrl-start-webcam" onclick="toggleWebcam()">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    Enable Camera Feed
+                </button>
+                <button class="btn btn-secondary hidden" id="ctrl-upload-btn" onclick="submitUploadedFile()">
+                    Run Prediction Ingestion
+                </button>
+            </div>
+        </section>
+
+        <!-- Right Column: Control & Transcription Console -->
+        <section class="card console-panel">
+            <!-- Transcript Panel -->
+            <div>
+                <h2 class="section-title" style="margin-bottom: 14px;">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+                    Active Transcription
+                </h2>
+                <div class="transcript-box">
+                    <div class="transcript-text" id="transcript-display"></div>
+                    <div class="transcript-actions">
+                        <div class="streak-container">
+                            <span>Sign Streak</span>
+                            <div class="streak-dots" id="streak-indicator-dots">
+                                <span class="streak-dot"></span>
+                                <span class="streak-dot"></span>
+                                <span class="streak-dot"></span>
+                                <span class="streak-dot"></span>
+                                <span class="streak-dot"></span>
+                            </div>
+                        </div>
+                        <div class="action-icon-group">
+                            <button class="action-icon-btn" id="btn-space" title="Add Space" onclick="addSpace()">
+                                ⎵
+                            </button>
+                            <button class="action-icon-btn" id="btn-speak" title="Speak Out Text" onclick="speakText()">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                            </button>
+                            <button class="action-icon-btn" id="btn-copy" title="Copy to Clipboard" onclick="copyText()">
+                                📋
+                            </button>
+                            <button class="action-icon-btn" id="btn-backspace" title="Backspace" onclick="backspace()">
+                                ⌫
+                            </button>
+                            <button class="action-icon-btn" id="btn-clear" title="Clear All" onclick="clearTranscript()">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Metrics -->
+            <div>
+                <h2 class="section-title" style="margin-bottom: 14px;">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    Performance Metrics
+                </h2>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Latency Speed</div>
+                        <div class="metric-value live" id="metric-latency">0 ms</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Confidence</div>
+                        <div class="metric-value" id="metric-confidence">0.00</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Model Task</div>
+                        <div class="metric-value" id="metric-task">CLASSIFY</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Resolution</div>
+                        <div class="metric-value" id="metric-resolution">N/A</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Predictions -->
+            <div>
+                <h2 class="section-title" style="margin-bottom: 14px;">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Live Predictions
+                </h2>
+                <div class="prediction-list" id="predictions-box">
+                    <div style="color: var(--text-muted); text-align: center; padding: 20px;">No predictions available</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast-message" class="toast">
+        <span id="toast-icon">✨</span>
+        <span id="toast-text-content">Successfully loaded!</span>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 SignSpeak AI System. Production Grade deployment template.</p>
+    </footer>
+
+    <script>
+        const API_URL = "";
+        let webcamStream = null;
+        let isWebcamRunning = false;
+        let currentTab = 'webcam';
+        let processingInterval = null;
+        let selectedFile = null;
+        let lastChar = "";
+        let sameCharCount = 0;
+        const MIN_STREAK = 5;
+
+        // DOM elements
+        const webcamFeed = document.getElementById("webcam-feed");
+        const webcamOverlay = document.getElementById("webcam-overlay");
+        const webcamPlaceholder = document.getElementById("webcam-placeholder");
+        const ctrlStartWebcam = document.getElementById("ctrl-start-webcam");
+        const statusDot = document.getElementById("status-dot");
+        const statusText = document.getElementById("status-text");
+        const modelNameText = document.getElementById("model-name-text");
+        const predictionsBox = document.getElementById("predictions-box");
+        const transcriptDisplay = document.getElementById("transcript-display");
+        
+        // Metrics elements
+        const metricLatency = document.getElementById("metric-latency");
+        const metricConfidence = document.getElementById("metric-confidence");
+        const metricTask = document.getElementById("metric-task");
+        const metricResolution = document.getElementById("metric-resolution");
+        
+        // Toast Elements
+        const toast = document.getElementById("toast-message");
+        const toastText = document.getElementById("toast-text-content");
+
+        // Initialization
+        window.addEventListener("DOMContentLoaded", () => {
+            checkHealth();
+            setInterval(checkHealth, 10000);
+            
+            // Map Keyboard shortcuts for UX
+            window.addEventListener("keydown", (e) => {
+                if (e.code === "Space") {
+                    // Prevent page scroll
+                    e.preventDefault();
+                    addSpace();
+                } else if (e.code === "Backspace") {
+                    backspace();
+                } else if (e.code === "Escape") {
+                    clearTranscript();
+                }
+            });
+        });
+
+        function showToast(message, icon = "✨") {
+            toastText.textContent = message;
+            document.getElementById("toast-icon").textContent = icon;
+            toast.classList.add("show");
+            setTimeout(() => {
+                toast.classList.remove("show");
+            }, 3000);
+        }
+
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (!statusDot.classList.contains("active")) {
+                        showToast("Connected to Sign Language API", "🟢");
+                    }
+                    statusDot.classList.add("active");
+                    statusText.textContent = "Server Online";
+                    
+                    const modelName = data.model_loaded.split(/[\/\\]/).pop();
+                    modelNameText.textContent = modelName;
+                    metricTask.textContent = data.task.toUpperCase();
+                } else {
+                    setOffline();
+                }
+            } catch (e) {
+                setOffline();
+            }
+        }
+
+        function setOffline() {
+            if (statusDot.classList.contains("active")) {
+                showToast("Connection to API server lost", "🔴");
+            }
+            statusDot.classList.remove("active");
+            statusText.textContent = "Server Offline";
+            modelNameText.textContent = "None";
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById("tab-webcam").classList.toggle("active", tab === 'webcam');
+            document.getElementById("tab-upload").classList.toggle("active", tab === 'upload');
+
+            document.getElementById("webcam-container").classList.toggle("hidden", tab !== 'webcam');
+            document.getElementById("upload-container").classList.toggle("hidden", tab !== 'upload');
+            
+            document.getElementById("ctrl-start-webcam").classList.toggle("hidden", tab !== 'webcam');
+            document.getElementById("ctrl-upload-btn").classList.toggle("hidden", tab !== 'upload');
+
+            if (tab !== 'webcam' && isWebcamRunning) {
+                stopWebcam();
+            }
+        }
+
+        async function toggleWebcam() {
+            if (isWebcamRunning) {
+                stopWebcam();
+                showToast("Camera stream stopped", "📷");
+            } else {
+                await startWebcam();
+                showToast("Camera stream activated", "📷");
+            }
+        }
+
+        async function startWebcam() {
+            try {
+                webcamStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480, facingMode: "user" } 
+                });
+                webcamFeed.srcObject = webcamStream;
+                webcamFeed.classList.remove("hidden");
+                webcamPlaceholder.classList.add("hidden");
+                isWebcamRunning = true;
+                
+                ctrlStartWebcam.textContent = "Disable Camera Feed";
+                ctrlStartWebcam.classList.add("btn-danger");
+
+                processingInterval = setInterval(processWebcamFrame, 150);
+            } catch (e) {
+                console.error("Camera access error:", e);
+                showToast("Failed to access camera", "❌");
+            }
+        }
+
+        function stopWebcam() {
+            if (processingInterval) clearInterval(processingInterval);
+            if (webcamStream) {
+                webcamStream.getTracks().forEach(track => track.stop());
+            }
+            webcamFeed.srcObject = null;
+            webcamFeed.classList.add("hidden");
+            webcamPlaceholder.classList.remove("hidden");
+            isWebcamRunning = false;
+
+            ctrlStartWebcam.textContent = "Enable Camera Feed";
+            ctrlStartWebcam.classList.remove("btn-danger");
+            
+            const ctx = webcamOverlay.getContext("2d");
+            ctx.clearRect(0, 0, webcamOverlay.width, webcamOverlay.height);
+            updateStreakIndicator(0);
+        }
+
+        async function processWebcamFrame() {
+            if (!isWebcamRunning) return;
+
+            if (webcamOverlay.width !== webcamFeed.videoWidth) {
+                webcamOverlay.width = webcamFeed.videoWidth;
+                webcamOverlay.height = webcamFeed.videoHeight;
+                metricResolution.textContent = `${webcamOverlay.width}x${webcamOverlay.height}`;
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = webcamFeed.videoWidth;
+            canvas.height = webcamFeed.videoHeight;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(webcamFeed, 0, 0, canvas.width, canvas.height);
+
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+            const startTime = performance.now();
+
+            try {
+                const response = await fetch(`${API_URL}/predict/frame`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ image: dataUrl })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    const latency = Math.round(performance.now() - startTime);
+                    metricLatency.textContent = `${latency} ms`;
+
+                    drawWebcamOverlay(result);
+                    updatePredictions(result.predictions);
+                    processTranscribe(result.predictions);
+                }
+            } catch (e) {
+                console.error("Frame processing error:", e);
+            }
+        }
+
+        // Draw dotted guide boundary box for classification hand alignment
+        function drawWebcamOverlay(result) {
+            const ctx = webcamOverlay.getContext("2d");
+            ctx.clearRect(0, 0, webcamOverlay.width, webcamOverlay.height);
+
+            // 1. Draw a guide boundary box to help user position their hand (Crucial for Classification models)
+            const boxSize = 224;
+            const x = (webcamOverlay.width - boxSize) / 2;
+            const y = (webcamOverlay.height - boxSize) / 2;
+            
+            ctx.strokeStyle = "rgba(6, 182, 212, 0.4)";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 6]);
+            ctx.strokeRect(x, y, boxSize, boxSize);
+            
+            ctx.fillStyle = "rgba(6, 182, 212, 0.7)";
+            ctx.font = "600 11px var(--font-family)";
+            ctx.setLineDash([]);
+            ctx.fillText("POSITION HAND HERE", x + 5, y - 8);
+
+            // 2. Draw detection boxes if model task is detect
+            if (result.task === "classify") return;
+
+            ctx.strokeStyle = "#8b5cf6";
+            ctx.lineWidth = 3;
+            ctx.fillStyle = "#8b5cf6";
+            ctx.font = "bold 14px var(--font-family)";
+
+            result.predictions.forEach(pred => {
+                const { xmin, ymin, xmax, ymax } = pred.box;
+                ctx.strokeRect(xmin, ymin, xmax - xmin, ymax - ymin);
+
+                const text = `${pred.label} ${Math.round(pred.confidence * 100)}%`;
+                const textWidth = ctx.measureText(text).width;
+                ctx.fillRect(xmin - 1, ymin - 22, textWidth + 10, 22);
+
+                ctx.fillStyle = "#ffffff";
+                ctx.fillText(text, xmin + 4, ymin - 6);
+                ctx.fillStyle = "#8b5cf6";
+            });
+        }
+
+        function updatePredictions(predictions) {
+            if (!predictions || predictions.length === 0) {
+                predictionsBox.innerHTML = `<div style="color: var(--text-muted); text-align: center; padding: 20px;">No hand gestures detected</div>`;
+                metricConfidence.textContent = "0.00";
+                return;
+            }
+
+            metricConfidence.textContent = predictions[0].confidence.toFixed(2);
+
+            let html = "";
+            predictions.forEach(pred => {
+                const confPercent = Math.round(pred.confidence * 100);
+                
+                // Color code prediction bars depending on certainty
+                let barColor = "var(--primary)";
+                if (pred.confidence > 0.8) {
+                    barColor = "var(--success)";
+                } else if (pred.confidence < 0.5) {
+                    barColor = "var(--danger)";
+                }
+
+                html += `
+                    <div class="prediction-item" style="border-left: 3px solid ${barColor}">
+                        <div class="pred-label">${pred.label}</div>
+                        <div class="pred-bar-container">
+                            <div class="pred-bar" style="width: ${confPercent}%; background: ${barColor}"></div>
+                        </div>
+                        <div class="pred-conf" style="color: ${barColor}">${confPercent}%</div>
+                    </div>
+                `;
+            });
+            predictionsBox.innerHTML = html;
+        }
+
+        function processTranscribe(predictions) {
+            if (!predictions || predictions.length === 0) {
+                sameCharCount = 0;
+                updateStreakIndicator(0);
+                return;
+            }
+
+            const topPred = predictions[0];
+            if (topPred.confidence < 0.85) {
+                sameCharCount = 0;
+                updateStreakIndicator(0);
+                return;
+            }
+
+            const detectedChar = topPred.label;
+            
+            if (detectedChar === lastChar) {
+                sameCharCount++;
+                updateStreakIndicator(sameCharCount);
+                
+                if (sameCharCount === MIN_STREAK) {
+                    transcriptDisplay.textContent += detectedChar;
+                    speakChar(detectedChar);
+                    
+                    // Flash canvas border to indicate character written
+                    webcamOverlay.style.boxShadow = "inset 0 0 20px var(--success)";
+                    setTimeout(() => {
+                        webcamOverlay.style.boxShadow = "none";
+                    }, 200);
+                    
+                    sameCharCount = 0;
+                    updateStreakIndicator(0);
+                }
+            } else {
+                lastChar = detectedChar;
+                sameCharCount = 1;
+                updateStreakIndicator(1);
+            }
+        }
+
+        function updateStreakIndicator(streakCount) {
+            const dots = document.getElementById("streak-indicator-dots").children;
+            for (let i = 0; i < dots.length; i++) {
+                dots[i].classList.toggle("active", i < streakCount);
+            }
+        }
+
+        // Transcribe Actions
+        function addSpace() {
+            transcriptDisplay.textContent += " ";
+            showToast("Space Added", "⎵");
+        }
+
+        function backspace() {
+            const text = transcriptDisplay.textContent;
+            transcriptDisplay.textContent = text.slice(0, -1);
+        }
+
+        function clearTranscript() {
+            transcriptDisplay.textContent = "";
+            showToast("Transcription cleared", "🗑️");
+        }
+
+        function speakText() {
+            const text = transcriptDisplay.textContent;
+            if (text) {
+                showToast("Speaking...", "🔊");
+                const utterance = new SpeechSynthesisUtterance(text);
+                window.speechSynthesis.speak(utterance);
+            } else {
+                showToast("Nothing to speak", "⚠️");
+            }
+        }
+
+        function speakChar(char) {
+            const utterance = new SpeechSynthesisUtterance(char);
+            utterance.rate = 1.3;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function copyText() {
+            const text = transcriptDisplay.textContent;
+            if (text) {
+                navigator.clipboard.writeText(text);
+                showToast("Copied to clipboard!", "📋");
+            } else {
+                showToast("Transcription is empty", "⚠️");
+            }
+        }
+
+        // File upload actions
+        function handleFileSelect(input) {
+            if (input.files && input.files[0]) {
+                selectedFile = input.files[0];
+                const fileType = selectedFile.type;
+
+                const zone = document.querySelector(".file-upload-zone");
+                zone.classList.add("hidden");
+
+                const imgPreview = document.getElementById("upload-preview");
+                const vidPreview = document.getElementById("upload-video-preview");
+
+                imgPreview.classList.add("hidden");
+                vidPreview.classList.add("hidden");
+
+                if (fileType.startsWith("image/")) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        imgPreview.src = e.target.result;
+                        imgPreview.classList.remove("hidden");
+                        showToast("Image selected for ingestion", "📷");
+                    }
+                    reader.readAsDataURL(selectedFile);
+                } else if (fileType.startsWith("video/")) {
+                    const fileURL = URL.createObjectURL(selectedFile);
+                    vidPreview.src = fileURL;
+                    vidPreview.classList.remove("hidden");
+                    showToast("Video selected for ingestion", "🎥");
+                }
+
+                document.getElementById("ctrl-upload-btn").classList.remove("hidden");
+            }
+        }
+
+        async function submitUploadedFile() {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append("file", selectedFile);
+
+            const uploadBtn = document.getElementById("ctrl-upload-btn");
+            uploadBtn.textContent = "Processing Ingestion...";
+            uploadBtn.disabled = true;
+
+            const startTime = performance.now();
+            try {
+                let endpoint = selectedFile.type.startsWith("image/") ? "image" : "video";
+                const response = await fetch(`${API_URL}/predict/${endpoint}`, {
+                    method: "POST",
+                    body: formData
+                });
+
+                const latency = Math.round(performance.now() - startTime);
+                metricLatency.textContent = `${latency} ms`;
+
+                if (response.ok) {
+                    if (selectedFile.type.startsWith("image/")) {
+                        const data = await response.json();
+                        updatePredictions(data.predictions);
+                        showToast("Inference completed successfully", "✅");
+                    } else {
+                        const blob = await response.blob();
+                        const blobURL = URL.createObjectURL(blob);
+                        
+                        const vidPreview = document.getElementById("upload-video-preview");
+                        vidPreview.src = blobURL;
+                        vidPreview.classList.remove("hidden");
+                        showToast("Annotated video ready!", "🎥");
+                    }
+                } else {
+                    showToast("Processing ingestion failed", "❌");
+                }
+            } catch (e) {
+                console.error("Upload error:", e);
+                showToast("Inference connection failed", "❌");
+            } finally {
+                uploadBtn.textContent = "Run Prediction Ingestion";
+                uploadBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

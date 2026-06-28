@@ -1,0 +1,27 @@
+project_name: "sign_language_detection"
+task: "classify" # options: "detect" (YOLO detection) or "classify" (YOLO classification)
+
+data:
+  raw_data_dir: "Indian"          # Used for classification task
+  processed_data_dir: "datasets/indian_split" # Output split for classification
+  roboflow:                      # Used for detection task (Roboflow ASL dataset)
+    workspace: "david-lee-d0rhs"
+    project: "american-sign-language-letters"
+    version: 1
+    api_key: "70SpXc1OmTXzM9mxngGh"
+    export_format: "yolov5"
+
+model:
+  model_type: "yolov8n.pt"        # Base weights: yolov8n.pt, yolov8s.pt, yolov8m.pt, yolov8l.pt
+  epochs: 15
+  batch_size: 32
+  img_size: 224                  # 224 for classification, 640/800 for detection
+  device: "cpu"                  # "cpu" or "0" (for CUDA GPU 0)
+
+export:
+  format: "onnx"                 # Options: "onnx", "tflite", "openvino"
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  confidence_threshold: 0.25
