@@ -50,3 +50,6 @@ dist/
 # OS files
 .DS_Store
 Thumbs.db
+# Evaluation results
+sign_language_detection/
+metrics.json
